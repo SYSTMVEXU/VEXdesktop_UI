@@ -1,0 +1,64 @@
+name: Deploy desktop viewer
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'react-vite/**'
+      - '.github/workflows/deploy-viewer.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: react-vite/package-lock.json
+
+      - name: Configure GitHub Pages
+        id: pages
+        uses: actions/configure-pages@v5
+
+      - name: Install viewer dependencies
+        working-directory: react-vite
+        run: npm ci
+
+      - name: Run viewer tests
+        working-directory: react-vite
+        run: npm test
+
+      - name: Build the viewer
+        working-directory: react-vite
+        env:
+          PAGES_BASE: ${{ steps.pages.outputs.base_path }}
+        run: npm run build -- --base "${PAGES_BASE}/"
+
+      - name: Upload the built viewer
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: react-vite/dist
+
+      - name: Publish the site
+        id: deployment
+        uses: actions/deploy-pages@v4
