@@ -52,7 +52,12 @@ jobs:
         working-directory: react-vite
         env:
           PAGES_BASE: ${{ steps.pages.outputs.base_path }}
-        run: npm run build -- --base "${PAGES_BASE}/"
+        run: |
+          BASE="${PAGES_BASE:-/}"
+          if [[ "$BASE" != "/" && "$BASE" != */ ]]; then
+            BASE="${BASE}/"
+          fi
+          npm run build -- --base "$BASE"
 
       - name: Upload the built viewer
         uses: actions/upload-pages-artifact@v3
